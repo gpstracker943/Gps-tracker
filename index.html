@@ -127,6 +127,8 @@ addSwipe(sh,()=>toggleSheet(true),()=>toggleSheet(false));
 addSwipe(mod.querySelector(".mbox"),()=>{if(mod.querySelector(".mbox").scrollTop<=5)mod.classList.remove("open")},null);
 };
 document.head.appendChild(js);
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  
 </script>
 </body>
 </html>

@@ -66,7 +66,7 @@ js.onload=function(){
 var db,req=indexedDB.open("YMapsDB",1);req.onupgradeneeded=e=>{db=e.target.result;db.createObjectStore("t")};req.onsuccess=e=>{db=e.target.result};
 function putT(k,b){if(db)db.transaction("t","readwrite").objectStore("t").put(b,k)}
 function getT(k){return new Promise(r=>{if(!db)return r(null);var q=db.transaction("t","readonly").objectStore("t").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
-var dark=true,notif=false,wOk=false,host=".tile.openstreetmap"+".org/",srv=p1+"{s}"+host+"{z}/{x}/{y}.png",dlSrv=p1+"a"+host;
+var dark=true,notif=false,wOk=false,host=".tile.openstreetmap"+".de/",srv=p1+"{s}"+host+"{z}/{x}/{y}.png",dlSrv=p1+"a"+host;
 var Off=L.TileLayer.extend({createTile:function(c,done){var img=document.createElement("img"),k="osm_"+c.z+"_"+c.x+"_"+c.y,u=this.getTileUrl(c);if(dark)img.className="ym-night";getT(k).then(b=>{if(b){img.src=URL.createObjectURL(b);done(null,img)}else{fetch(u).then(r=>r.blob()).then(nb=>{putT(k,nb);img.src=URL.createObjectURL(nb);done(null,img)}).catch(()=>done(null,img))}});return img}});
 var map=L.map("map",{zoomControl:false,attributionControl:false}).setView([62.0368,34.1647],14);
 new Off(srv,{maxZoom:18,subdomains:"abc"}).addTo(map);

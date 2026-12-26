@@ -1,0 +1,15 @@
+{
+  "name": "Навигатор Карелия",
+  "short_name": "Навигатор",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#181a1f",
+  "theme_color": "#181a1f",
+  "icons": [
+    {
+      "src": "https://unpkg.com",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

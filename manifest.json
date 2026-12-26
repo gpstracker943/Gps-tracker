@@ -8,10 +8,14 @@
   "theme_color": "#181a1f",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23181a1f'/%3E%3Cpath d='M256 96L396 416L256 346L116 416Z' fill='%23ffcc00'/%3E%3C/svg%3E",
+      "src": "https://githubassets.com",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://githubassets.com",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }

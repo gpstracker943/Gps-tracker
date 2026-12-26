@@ -58,7 +58,8 @@ body,html,#map{height:100%;width:100%;background:#18191c;color:#fff;overflow:hid
 <div class="rpanel" id="rPan">
 <div style="display:flex;justify-content:space-between;align-items:center"><b id="rTitle" style="font-size:14px">Точка на карте</b><span id="rClose" style="padding:2px 8px;color:#9ca3af">✕</span></div>
 <div class="modes"><button class="mbtn act" data-m="driving">🚗 Авто</button><button class="mbtn" data-m="foot">🚶 Пешком</button><button class="mbtn" data-m="bike">🚲 Вело</button></div>
-<div style="display:flex;justify-content:space-between;align-items:center"><span id="rInfo" style="font-size:13px;color:#ffcc00;font-weight:700">Расчёт...</span><button class="ybtn" id="bSetHome" style="padding:6px 10px;font-size:11px">🏠 Сделать домом</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span id="rInfo" style="font-size:13px;color:#ffcc00;font-weight:700">Расчёт...</span><button class="ybtn" id="bSetHome" style="padding:6px 10px;font-size:11px">🏠 Сделать домом</button><button class="ybtn" id="bSavePt" style="padding:6px 10px;font-size:11px;margin-left:4px">⭐</button>
+</div>
 </div>
 <div class="hideable">
 <div class="row"><div class="col"><div class="val" id="spd">0.0</div><div class="lbl">КМ/Ч</div></div><div class="col"><div class="val" id="dst">0.00</div><div class="lbl">КМ</div></div><div class="col"><div class="val" id="tmr">00:00</div><div class="lbl">В ПУТИ</div></div></div>
@@ -70,6 +71,7 @@ body,html,#map{height:100%;width:100%;background:#18191c;color:#fff;overflow:hid
 <div class="item"><div><b>Уведомления в шторке</b><div style="font-size:11px;color:#9ca3af">Скорость, время, координаты</div></div><input type="checkbox" id="chkN" style="width:20px;height:20px"></div>
 <div class="item"><div><b>Тема карты</b><div style="font-size:11px;color:#9ca3af" id="thLbl">Ночь (Яндекс стиль)</div></div><button class="ybtn" id="bTh">Сменить</button></div>
 <div class="item"><div><b>Скачать большой район</b><div style="font-size:11px;color:#9ca3af">До 2000 плиток за раз</div></div><button class="ybtn" id="bDl">📥 Скачать</button></div>
+    <div style="margin:12px 0 8px;font-weight:700;font-size:13px;color:#9ca3af">Мои точки (Избранное):</div><div id="pList"></div>
 <div class="item"><div><b>Точка «Дом»</b><div style="font-size:11px;color:#9ca3af" id="hmLbl">Не задана</div></div><button class="b2" id="bHmHere" style="padding:6px 10px;flex:none">Я дома</button></div>
 <div style="margin:12px 0 8px;font-weight:700;font-size:13px;color:#9ca3af">Записанные маршруты:</div>
 <div id="tList"></div>

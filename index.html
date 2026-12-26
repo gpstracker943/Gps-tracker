@@ -131,15 +131,17 @@ document.querySelectorAll(".mbtn").forEach(b=>b.onclick=()=>{document.querySelec
 rClose.onclick=()=>{rPan.style.display="none";rLn.setLatLngs(new Array());if(dstMk)map.removeLayer(dstMk);dest=null};
 
 bSrch.onclick=()=>{
+    qIn.blur();
     var q=qIn.value.trim();if(!q)return;
     var m=q.match(/(-?\d+\.\d+)[,\s]+(-?\d+\.\d+)/);
     if(m){rBox.style.display="none";dest=[parseFloat(m[1]),parseFloat(m[2])];rTitle.textContent="Координаты: "+dest[0].toFixed(4)+", "+dest[1].toFixed(4);buildRoute();return}
     rBox.style.display="block";rBox.textContent="Поиск...";
     fetch(p1+"nominatim.openstreetmap"+".org/search?format=json&limit=5&q="+encodeURIComponent(q)).then(r=>r.json()).then(a=>{
         rBox.textContent="";if(!a.length){rBox.textContent="Ничего не найдено";return}
-        a.forEach(it=>{var d=document.createElement("div");d.className="ritem";d.textContent=it.display_name.split(",").slice(0,3).join(",");d.onclick=()=>{rBox.style.display="none";dest=[parseFloat(it.lat),parseFloat(it.lon)];rTitle.textContent=d.textContent;buildRoute()};rBox.appendChild(d)});
+        a.forEach(it=>{var d=document.createElement("div");d.className="ritem";d.textContent=it.display_name.split(",").slice(0,3).join(",");d.onclick=()=>{qIn.blur();rBox.style.display="none";dest=[parseFloat(it.lat),parseFloat(it.lon)];rTitle.textContent=d.textContent;buildRoute()};rBox.appendChild(d)});
     }).catch(()=>{rBox.textContent="Нужен интернет (координаты работают офлайн)"});
 };
+qIn.onkeydown=e=>{if(e.key==="Enter")bSrch.onclick()};
 
 function getHomes(){try{return JSON.parse(localStorage.getItem("homes"))||new Array()}catch(e){return new Array()}}
 function updHomeLbl(){var a=getHomes();hmLbl.textContent=a.length?"Сохранено домов: "+a.length:"Не заданы"}

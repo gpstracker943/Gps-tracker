@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GPS Трекер</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+body,html,#map{height:100%;width:100%;background:#121212;color:#fff;overflow:hidden}
+.top{position:absolute;top:12px;left:12px;right:12px;z-index:1000;background:rgba(24,24,27,.9);padding:10px 14px;border-radius:14px;border:1px solid #333;display:flex;justify-content:space-between;font-size:12px}
+.dot{height:9px;width:9px;border-radius:50%;display:inline-block;margin-right:6px;background:#ef4444}
+.dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.panel{position:absolute;bottom:16px;left:12px;right:12px;z-index:1000;background:rgba(24,24,27,.92);padding:14px;border-radius:20px;border:1px solid #333}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:12px}
+.box{background:#222226;padding:10px 4px;border-radius:12px}
+.val{font-size:20px;font-weight:700;color:#38bdf8}
+.lbl{font-size:11px;color:#a1a1aa;margin-top:2px}
+.btns{display:flex;gap:8px}
+button{flex:1;padding:13px 8px;border:none;border-radius:12px;font-size:14px;font-weight:600}
+#bRec{background:#22c55e;color:#052e16;flex:1.4}
+#bRec.on{background:#ef4444;color:#fff}
+#bDl{background:#0284c7;color:#fff;flex:1}
+#bLoc{background:#334155;color:#fff;flex:.45}
+#bClr{background:#27272a;color:#a1a1aa;flex:.45}
+</style>
+</head>
+<body>
+<div class="top">
+<div><span id="dot" class="dot"></span><span id="st">Поиск GPS...</span></div>
+<div id="crd" style="color:#94a3b8;font-family:monospace">0.0000, 0.0000</div>
+</div>
+<div id="map"></div>
+<div class="panel">
+<div class="grid">
+<div class="box"><div class="val" id="spd">0.0</div><div class="lbl">КМ/Ч</div></div>
+<div class="box"><div class="val" id="dst">0.00</div><div class="lbl">КМ</div></div>
+<div class="box"><div class="val" id="tmr">00:00</div><div class="lbl">ВРЕМЯ</div></div>
+</div>
+<div class="btns">
+<button id="bLoc">🎯</button>
+<button id="bRec">Старт</button>
+<button id="bDl">📥 Карту</button>
+<button id="bClr">🗑️</button>
+</div>
+</div>
+<script>
+var p1="htt"+"ps://";
+var cdn=p1+"unpkg"+".com/leaflet@1.9.4/dist/";
+var css=document.createElement("link");css.rel="stylesheet";css.href=cdn+"leaflet.css";document.head.appendChild(css);
+var js=document.createElement("script");js.src=cdn+"leaflet.js";
+js.onload=function(){
+var db,req=indexedDB.open("MapDB",1);
+req.onupgradeneeded=function(e){db=e.target.result;db.createObjectStore("t")};
+req.onsuccess=function(e){db=e.target.result};
+function putT(k,b){if(db)db.transaction("t","readwrite").objectStore("t").put(b,k)}
+function getT(k){return new Promise(function(r){if(!db)return r(null);var q=db.transaction("t","readonly").objectStore("t").get(k);q.onsuccess=function(){r(q.result||null)};q.onerror=function(){r(null)}})}
+var host=".basemaps.cartocdn"+".com/dark_all/";
+var srv=p1+"{s}"+host+"{z}/{x}/{y}.png";
+var dlSrv=p1+"a"+host;
+var OffLayer=L.TileLayer.extend({createTile:function(c,done){var img=document.createElement("img"),k=c.z+"_"+c.x+"_"+c.y,u=this.getTileUrl(c);getT(k).then(function(b){if(b){img.src=URL.createObjectURL(b);done(null,img)}else{fetch(u).then(function(r){return r.blob()}).then(function(nb){putT(k,nb);img.src=URL.createObjectURL(nb);done(null,img)}).catch(function(){done(null,img)})}});return img}});
+var map=L.map("map",{zoomControl:false}).setView([61.7849,34.3469],13);
+new OffLayer(srv,{maxZoom:18,subdomains:"abcd"}).addTo(map);
+var mk=L.circleMarker([0,0],{radius:8,fillColor:"#38bdf8",color:"#fff",weight:2,fillOpacity:.9}).addTo(map);
+var ln=L.polyline(new Array(),{color:"#22c55e",weight:5}).addTo(map);
+var rec=false,pts=new Array(),dist=0,t0=null,iv=null,pos=null,fol=true;
+if("geolocation"in navigator){navigator.geolocation.watchPosition(function(p){var la=p.coords.latitude,lo=p.coords.longitude,sp=p.coords.speed?(p.coords.speed*3.6).toFixed(1):"0.0";pos=[la,lo];document.getElementById("dot").classList.add("on");document.getElementById("st").textContent="GPS (±"+Math.round(p.coords.accuracy)+"м)";document.getElementById("crd").textContent=la.toFixed(4)+", "+lo.toFixed(4);document.getElementById("spd").textContent=sp;mk.setLatLng(pos);if(fol)map.setView(pos,map.getZoom());if(rec){if(pts.length>0){var d=map.distance(pts[pts.length-1],pos)/1000;if(d>0.005){dist+=d;pts.push(pos);ln.setLatLngs(pts);document.getElementById("dst").textContent=dist.toFixed(2)}}else{pts.push(pos);ln.setLatLngs(pts)}}},function(){document.getElementById("dot").classList.remove("on");document.getElementById("st").textContent="Нет GPS"},{enableHighAccuracy:true,maximumAge:1000,timeout:10000})}
+map.on("dragstart",function(){fol=false});
+bLoc.onclick=function(){fol=true;if(pos)map.setView(pos,16)};
+bDl.onclick=async function(){var b=map.getBounds(),zs=new Array(12,13,14,15,16),us=new Array();zs.forEach(function(z){var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});if(us.length>600)return alert("Приблизь карту сильнее!");var c=0;bDl.disabled=true;for(var i=0;i<us.length;i++){try{var r=await fetch(us[i].u);putT(us[i].k,await r.blob())}catch(e){}c++;bDl.textContent=Math.round(c/us.length*100)+"%"}bDl.textContent="✅ Готово";setTimeout(function(){bDl.textContent="📥 Карту";bDl.disabled=false},2000)};
+bRec.onclick=function(){if(!rec){rec=true;bRec.textContent="Стоп";bRec.classList.add("on");if(!t0)t0=Date.now();iv=setInterval(function(){var d=Math.floor((Date.now()-t0)/1000);document.getElementById("tmr").textContent=String(Math.floor(d/60)).padStart(2,"0")+":"+String(d%60).padStart(2,"0")},1000)}else{rec=false;bRec.textContent="Дальше";bRec.classList.remove("on");clearInterval(iv)}};
+bClr.onclick=function(){if(confirm("Сбросить?")){rec=false;clearInterval(iv);pts=new Array();dist=0;t0=null;ln.setLatLngs(new Array());bRec.textContent="Старт";bRec.classList.remove("on");document.getElementById("dst").textContent="0.00";document.getElementById("tmr").textContent="00:00"}};
+};
+document.head.appendChild(js);
+</script>
+</body>
+</html>

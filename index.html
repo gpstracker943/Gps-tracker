@@ -132,20 +132,34 @@ rClose.onclick=()=>{rPan.style.display="none";rLn.setLatLngs(new Array());if(dst
 
 bSrch.onclick=()=>{
     var q=qIn.value.trim();if(!q)return;
+    var m=q.match(/(-?\d+\.\d+)[,\s]+(-?\d+\.\d+)/);
+    if(m){rBox.style.display="none";dest=[parseFloat(m[1]),parseFloat(m[2])];rTitle.textContent="Координаты: "+dest[0].toFixed(4)+", "+dest[1].toFixed(4);buildRoute();return}
     rBox.style.display="block";rBox.textContent="Поиск...";
     fetch(p1+"nominatim.openstreetmap"+".org/search?format=json&limit=5&q="+encodeURIComponent(q)).then(r=>r.json()).then(a=>{
         rBox.textContent="";if(!a.length){rBox.textContent="Ничего не найдено";return}
         a.forEach(it=>{var d=document.createElement("div");d.className="ritem";d.textContent=it.display_name.split(",").slice(0,3).join(",");d.onclick=()=>{rBox.style.display="none";dest=[parseFloat(it.lat),parseFloat(it.lon)];rTitle.textContent=d.textContent;buildRoute()};rBox.appendChild(d)});
-    }).catch(()=>{rBox.textContent="Для поиска нужен интернет"});
+    }).catch(()=>{rBox.textContent="Нужен интернет (координаты работают офлайн)"});
 };
 
-function updHomeLbl(){var h=localStorage.getItem("home");hmLbl.textContent=h?JSON.parse(h).map(x=>x.toFixed(4)).join(", "):"Не задана"}
+function getHomes(){try{return JSON.parse(localStorage.getItem("homes"))||new Array()}catch(e){return new Array()}}
+function updHomeLbl(){var a=getHomes();hmLbl.textContent=a.length?"Сохранено домов: "+a.length:"Не заданы"}
 updHomeLbl();
-bSetHome.onclick=()=>{if(dest){localStorage.setItem("home",JSON.stringify(dest));updHomeLbl();alert("Точка «Дом» сохранена!")}};
-bHmHere.onclick=()=>{if(pos){localStorage.setItem("home",JSON.stringify(pos));updHomeLbl();alert("Текущее место сохранено как «Дом»!")}else alert("Дождитесь сигнала GPS")};
-bHome.onclick=()=>{var h=localStorage.getItem("home");if(!h)return alert("Сначала задайте Дом: нажмите на карте нужный дом и выберите «Сделать домом», либо нажмите «Я дома» в настройках.");dest=JSON.parse(h);rTitle.textContent="🏠 Маршрут домой";buildRoute()};
+bSetHome.onclick=()=>{if(!dest)return;var nm=prompt("Название дома (например: Квартира, Дача):","Мой дом");if(!nm)return;var a=getHomes();a.unshift({name:nm,lat:dest[0],lng:dest[1]});localStorage.setItem("homes",JSON.stringify(a));updHomeLbl();alert("«"+nm+"» добавлен!")};
+bHmHere.onclick=()=>{if(!pos)return alert("Дождитесь сигнала GPS");var nm=prompt("Название этого дома:","Мой дом");if(!nm)return;var a=getHomes();a.unshift({name:nm,lat:pos[0],lng:pos[1]});localStorage.setItem("homes",JSON.stringify(a));updHomeLbl();alert("«"+nm+"» сохранён!")};
+bHome.onclick=()=>{
+    var a=getHomes();
+    if(!a.length)return alert("Дома ещё не добавлены! Выберите дом на карте и нажмите «Сделать домом».");
+    if(a.length===1){dest=[a[0].lat,a[0].lng];rTitle.textContent="🏠 "+a[0].name;buildRoute();return}
+    var ch=prompt("Выберите номер дома:\n"+a.map((h,i)=>(i+1)+". "+h.name).join("\n"),"1");
+    var idx=parseInt(ch)-1;
+    if(a[idx]){dest=[a[idx].lat,a[idx].lng];rTitle.textContent="🏠 "+a[idx].name;buildRoute()}
+};
 
-bSet.onclick=()=>{renderTrk();mod.classList.add("open")};
+function getPts(){try{return JSON.parse(localStorage.getItem("favPts"))||new Array()}catch(e){return new Array()}}
+bSavePt.onclick=()=>{if(!dest)return alert("Сначала выберите точку!");var nm=prompt("Название точки:","Моя точка");if(!nm)return;var a=getPts();a.unshift({name:nm,lat:dest[0],lng:dest[1]});localStorage.setItem("favPts",JSON.stringify(a));alert("Точка сохранена!")};
+function renderPts(){var a=getPts();pList.textContent="";if(!a.length){pList.textContent="Нет сохранённых точек";return}a.forEach((p,i)=>{var d=document.createElement("div");d.className="trk";var info=document.createElement("div");info.textContent="⭐ "+p.name+" ("+p.lat.toFixed(4)+", "+p.lng.toFixed(4)+")";var btns=document.createElement("div");var b1=document.createElement("button");b1.className="ybtn";b1.textContent="Маршрут";b1.style.marginRight="6px";b1.style.padding="6px 10px";b1.onclick=()=>{dest=[p.lat,p.lng];rTitle.textContent="⭐ "+p.name;mod.classList.remove("open");buildRoute()};var b2=document.createElement("button");b2.className="b2";b2.textContent="🗑️";b2.style.padding="6px 10px";b2.onclick=()=>{var ar=getPts();ar.splice(i,1);localStorage.setItem("favPts",JSON.stringify(ar));renderPts()};btns.append(b1,b2);d.append(info,btns);pList.appendChild(d)})}
+bSet.onclick=()=>{renderPts();renderTrk();mod.classList.add("open")};
+
 bCls.onclick=()=>{mod.classList.remove("open")};
 chkN.onchange=()=>{if(chkN.checked){if(!("Notification"in window)){alert("Не поддерживается");chkN.checked=false;return}Notification.requestPermission().then(r=>{if(r==="granted")notif=true;else{alert("Разрешите уведомления");chkN.checked=false}})}else notif=false};
 bTh.onclick=()=>{dark=!dark;thLbl.textContent=dark?"Ночь (Яндекс стиль)":"День";document.querySelectorAll(".leaflet-tile").forEach(i=>dark?i.classList.add("ydark"):i.classList.remove("ydark"))};

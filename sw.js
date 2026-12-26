@@ -4,8 +4,9 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll([
     './',
     'index.html',
-    'https://unpkg.com',
+        'https://unpkg.com',
     'https://unpkg.com'
+
   ])));
 });
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));

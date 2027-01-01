@@ -68,7 +68,7 @@ js.onload=function(){
 var db,req=indexedDB.open("YMapsDB",1);req.onupgradeneeded=e=>{db=e.target.result;db.createObjectStore("t")};req.onsuccess=e=>{db=e.target.result};
 function putT(k,b){if(db)db.transaction("t","readwrite").objectStore("t").put(b,k)}
 function getT(k){return new Promise(r=>{if(!db)return r(null);var q=db.transaction("t","readonly").objectStore("t").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
-var dark=true,notif=false,wOk=false,host=".tile.openstreetmap"+".de/",srv=p1+"{s}"+host+"{z}/{x}/{y}.png",dlSrv=p1+"a"+host;
+var dark=true,notif=false,wOk=false,host="tile.openstreetmap"+".de/",srv=p1+host+"{z}/{x}/{y}.png",dlSrv=p1+host;
 var Off=L.TileLayer.extend({createTile:function(c,done){var img=document.createElement("img"),k="osm_"+c.z+"_"+c.x+"_"+c.y,u=this.getTileUrl(c);if(dark)img.className="ym-night";getT(k).then(b=>{if(b){img.src=URL.createObjectURL(b);done(null,img)}else{fetch(u).then(r=>r.blob()).then(nb=>{putT(k,nb);img.src=URL.createObjectURL(nb);done(null,img)}).catch(()=>done(null,img))}});return img}});
 var map=L.map("map",{zoomControl:false,attributionControl:false}).setView([62.0368,34.1647],14);
 new Off(srv,{maxZoom:18,subdomains:"abc"}).addTo(map);
@@ -156,17 +156,34 @@ function renderPts(){var a=getPts();pList.textContent="";if(!a.length){pList.tex
 function openMenu(){renderPts();renderTrk();mod.classList.add("open")}
 bSet.onclick=openMenu;bBmk.onclick=openMenu;bFav.onclick=openMenu;bCls.onclick=()=>mod.classList.remove("open");
 chkN.onchange=()=>{if(chkN.checked){if(!("Notification"in window)){alert("Не поддерживается");chkN.checked=false;return}Notification.requestPermission().then(r=>{if(r==="granted")notif=true;else{alert("Разрешите уведомления");chkN.checked=false}})}else notif=false};
-bDl.onclick=async()=>{var b=map.getBounds(),zs=new Array(10,11,12,13,14,15),us=new Array();zs.forEach(z=>{var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});if(us.length>2000)return alert("Выбрано "+us.length+" квадратов (макс. 2000). Приблизьте карту.");var c=0;bDl.disabled=true;for(var i=0;i<us.length;i++){try{var r=await fetch(us[i].u);putT(us[i].k,await r.blob())}catch(e){}c++;if(c%10===0)bDl.textContent=Math.round(c/us.length*100)+"%"}bDl.textContent="✅ Готово";bDl.disabled=false};
-  bKar.onclick=async()=>{
+async function dlTiles(us,btn){
+    var ok=0;btn.disabled=true;
+    for(var i=0;i<us.length;i++){
+        try{
+            var r=await fetch(us[i].u);
+            if(r.ok){putT(us[i].k,await r.blob());ok++}
+        }catch(e){}
+        btn.textContent=(i+1)+"/"+us.length;
+    }
+    btn.textContent=ok>0?"✅ Сохранено: "+ok:"❌ Нет сети";
+    btn.disabled=false;
+}
+bDl.onclick=()=>{
+    var b=map.getBounds(),zs=new Array(11,12,13,14,15),us=new Array();
+    zs.forEach(z=>{var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});
+    if(us.length>2000)return alert("Выбрано "+us.length+" квадратов (макс. 2000). Приблизьте карту сильнее.");
+    dlTiles(us,bDl);
+};
+bKar.onclick=()=>{
     var us=new Array(),kB=L.latLngBounds([60.5,29.8],[66.5,37.0]);
     new Array(6,7,8,9,10).forEach(z=>{var nw=map.project(kB.getNorthWest(),z).divideBy(256).floor(),se=map.project(kB.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});
     var b=map.getBounds();
     new Array(11,12,13,14).forEach(z=>{var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});
     if(us.length>2200)return alert("Приблизь карту своего района чуть сильнее и нажми снова!");
-    var c=0;bKar.disabled=true;
-    for(var i=0;i<us.length;i++){try{var r=await fetch(us[i].u);putT(us[i].k,await r.blob())}catch(e){}c++;if(c%15===0)bKar.textContent=Math.round(c/us.length*100)+"%"}
-    bKar.textContent="✅ Карелия в памяти";bKar.disabled=false;
+    dlTiles(us,bKar);
 };
+
+
 
 bRc.onclick=()=>{if(!rec){rec=true;bRc.textContent="⏸ Пауза";bRc.classList.add("red");if(!t0)t0=Date.now();iv=setInterval(()=>{var d=Math.floor((Date.now()-t0)/1000);tmr.textContent=String(Math.floor(d/60)).padStart(2,"0")+":"+String(d%60).padStart(2,"0")},1000)}else{rec=false;bRc.textContent="▶ Далее";bRc.classList.remove("red");clearInterval(iv)}};
 function getTrks(){try{return JSON.parse(localStorage.getItem("trks"))||new Array()}catch(e){return new Array()}}

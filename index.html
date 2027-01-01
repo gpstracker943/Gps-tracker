@@ -88,7 +88,56 @@ bTh.onclick=()=>{dark=!dark;document.querySelectorAll(".leaflet-tile").forEach(i
 function toggleSheet(min){sh.classList.toggle("min",min);bRow.classList.toggle("low",min)}
 bMin.onclick=()=>toggleSheet(!sh.classList.contains("min"));
 function fmtTime(km){var mn=rMode==="driving"?(km<=10?(km/60)*60:(7/60+(km-7)/90)*60):(km/(rMode==="bike"?16:5))*60;mn=Math.round(mn);return "~"+(mn>60?Math.floor(mn/60)+" ч "+(mn%60)+" мин":Math.max(1,mn)+" мин")}
-function buildRoute(){if(!dest)return;toggleSheet(false);rPan.style.display="block";if(dstMk)map.removeLayer(dstMk);dstMk=L.marker(dest).addTo(map);var start=pos||[map.getCenter().lat,map.getCenter().lng];rInfo.textContent="Строим маршрут...";var osrm=p1+"router.project-osrm"+".org/route/v1/driving/"+start[1]+","+start[0]+";"+dest[1]+","+dest[0]+"?overview=full&geometries=geojson";fetch(osrm).then(r=>r.json()).then(d=>{if(d.routes&&d.routes[0]){var rt=d.routes[0],c=rt.geometry.coordinates.map(x=>[x[1],x[0]]);rLn.setLatLngs(c);map.fitBounds(rLn.getBounds(),{padding:[45,45]});var km=rt.distance/1000;rInfo.textContent=km.toFixed(1)+" км • "+fmtTime(km)}else throw 1}).catch(()=>{rLn.setLatLngs([start,dest]);var km=map.distance(start,dest)/1000;rInfo.textContent="По прямой: "+km.toFixed(1)+" км • "+fmtTime(km)})}
+function getSavedRoutes(){try{return JSON.parse(localStorage.getItem("offRoutes"))||new Array()}catch(e){return new Array()}}
+function saveRouteCache(destPt,coords,distKm){
+    var arr=getSavedRoutes();
+    arr=arr.filter(r=>map.distance(r.dest,destPt)>200);
+    arr.unshift({dest:destPt,coords:coords,km:distKm});
+    if(arr.length>40)arr.pop();
+    localStorage.setItem("offRoutes",JSON.stringify(arr));
+}
+function findOfflineRoute(startPt,destPt){
+    var arr=getSavedRoutes(),best=null,bestScore=999999;
+    arr.forEach(r=>{
+        var dEnd=map.distance(r.dest,destPt);
+        if(dEnd<350){
+            var minIdx=0,minD=999999;
+            r.coords.forEach((pt,idx)=>{var d=map.distance(pt,startPt);if(d<minD){minD=d;minIdx=idx}});
+            if(minD+dEnd<bestScore){bestScore=minD+dEnd;best={coords:r.coords.slice(minIdx),lead:minD}}
+        }
+    });
+    return best;
+}
+
+function buildRoute(){
+    if(!dest)return;
+    toggleSheet(false);rPan.style.display="block";
+    if(dstMk)map.removeLayer(dstMk);dstMk=L.marker(dest).addTo(map);
+    var start=pos||[map.getCenter().lat,map.getCenter().lng];
+    rInfo.textContent="Строим маршрут...";
+    var osrm=p1+"router.project-osrm"+".org/route/v1/driving/"+start[1]+","+start[0]+";"+dest[1]+","+dest[0]+"?overview=full&geometries=geojson";
+    fetch(osrm).then(r=>r.json()).then(d=>{
+        if(d.routes&&d.routes[0]){
+            var rt=d.routes[0],c=rt.geometry.coordinates.map(x=>[x[1],x[0]]);
+            var km=rt.distance/1000;
+            saveRouteCache(dest,c,km);
+            rLn.setLatLngs(c);map.fitBounds(rLn.getBounds(),{padding:[45,45]});
+            rInfo.textContent=km.toFixed(1)+" км • "+fmtTime(km);
+        }else throw 1;
+    }).catch(()=>{
+        var cached=findOfflineRoute(start,dest);
+        if(cached&&cached.coords.length>1){
+            var full=cached.lead>30?[start].concat(cached.coords):cached.coords;
+            rLn.setLatLngs(full);map.fitBounds(rLn.getBounds(),{padding:[45,45]});
+            var km=0;for(var i=1;i<full.length;i++)km+=map.distance(full[i-1],full[i])/1000;
+            rInfo.textContent="⚡ По дороге: "+km.toFixed(1)+" км • "+fmtTime(km);
+        }else{
+            rLn.setLatLngs([start,dest]);var km=map.distance(start,dest)/1000;
+            rInfo.textContent="По прямой: "+km.toFixed(1)+" км • "+fmtTime(km);
+        }
+    });
+}
+
 map.on("click",e=>{dest=[e.latlng.lat,e.latlng.lng];rTitle.textContent="Точка на карте";buildRoute()});
 document.querySelectorAll(".mbtn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mbtn").forEach(x=>x.classList.remove("act"));b.classList.add("act");rMode=b.dataset.m;buildRoute()});
 rClose.onclick=()=>{rPan.style.display="none";rLn.setLatLngs(new Array());if(dstMk)map.removeLayer(dstMk);dest=null};

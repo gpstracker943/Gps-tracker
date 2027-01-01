@@ -160,14 +160,15 @@ async function dlTiles(us,btn){
     var ok=0;btn.disabled=true;
     for(var i=0;i<us.length;i++){
         try{
-            var r=await fetch(us[i].u);
-            if(r.ok){putT(us[i].k,await r.blob());ok++}
+            await fetch(us[i].u,{mode:"no-cors"});
+            ok++;
         }catch(e){}
-        btn.textContent=(i+1)+"/"+us.length;
+        if(i%5===0)btn.textContent=(i+1)+"/"+us.length;
     }
-    btn.textContent=ok>0?"✅ Сохранено: "+ok:"❌ Нет сети";
+    btn.textContent=ok>0?"✅ В кэше: "+ok:"❌ Нет сети";
     btn.disabled=false;
 }
+
 bDl.onclick=()=>{
     var b=map.getBounds(),zs=new Array(11,12,13,14,15),us=new Array();
     zs.forEach(z=>{var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});

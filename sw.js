@@ -1,8 +1,7 @@
-const C = 'nav-offline-v4';
+const C = 'nav-offline-v5';
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json'])));
 });
 
 self.addEventListener('activate', e => {
@@ -15,15 +14,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(cached => {
-      if (cached) return cached;
-      return fetch(e.request).then(res => {
-        if (res && (res.status === 200 || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(C).then(c => c.put(e.request, copy));
-        }
-        return res;
-      }).catch(() => caches.match('index.html'));
-    })
+    fetch(e.request).then(res => {
+      if (res && (res.status === 200 || res.type === 'opaque')) {
+        const copy = res.clone();
+        caches.open(C).then(c => c.put(e.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
   );
 });

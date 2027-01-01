@@ -69,17 +69,17 @@ var db,req=indexedDB.open("YMapsDB",1);req.onupgradeneeded=e=>{db=e.target.resul
 function putT(k,b){if(db)db.transaction("t","readwrite").objectStore("t").put(b,k)}
 function getT(k){return new Promise(r=>{if(!db)return r(null);var q=db.transaction("t","readonly").objectStore("t").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
 var dark=true,notif=false,wOk=false,host="tile.openstreetmap"+".de/",srv=p1+host+"{z}/{x}/{y}.png",dlSrv=p1+host;
-var Off=L.TileLayer.extend({createTile:function(c,done){var img=document.createElement("img"),k="osm_"+c.z+"_"+c.x+"_"+c.y,u=this.getTileUrl(c);if(dark)img.className="ym-night";getT(k).then(b=>{if(b){img.src=URL.createObjectURL(b);done(null,img)}else{fetch(u).then(r=>r.blob()).then(nb=>{putT(k,nb);img.src=URL.createObjectURL(nb);done(null,img)}).catch(()=>done(null,img))}});return img}});
-var map=L.map("map",{zoomControl:false,attributionControl:false}).setView([62.0368,34.1647],14);
-new Off(srv,{maxZoom:18,subdomains:"abc"}).addTo(map);
+var Off=L.TileLayer.extend({createTile:function(c,done){var img=document.createElement("img"),k="osm_"+c.z+"_"+c.x+"_"+c.y,u=this.getTileUrl(c);if(dark)img.className="ym-night";getT(k).then(b=>{if(b){img.src=URL.createObjectURL(b);done(null,img)}else{fetch(u).then(r=>r.blob()).then(nb=>{putT(k,nb);img.src=URL.createObjectURL(nb);done(null,img)}).catch(()=>{img.src=u;done(null,img)})}});return img}});
+var map=L.map("map",{zoomControl:false,attributionControl:false}).setView([61.7849,34.3469],14);
+new Off(srv,{maxZoom:18}).addTo(map);
 var mk=L.marker([0,0],{icon:L.divIcon({className:"",html:'<div class="ypin"></div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(map);
 var ln=L.polyline(new Array(),{color:"#22c55e",weight:5}).addTo(map);
 var rLn=L.polyline(new Array(),{color:"#ffcc00",weight:6,opacity:.95}).addTo(map);
 var dstMk=null,dest=null,rMode="driving",rec=false,pts=new Array(),dist=0,t0=null,iv=null,pos=null,fol=true,lastN=0;
 function loadW(la,lo){if(wOk)return;wOk=true;fetch(p1+"api.open-meteo"+".com/v1/forecast?latitude="+la+"&longitude="+lo+"&current_weather=true").then(r=>r.json()).then(d=>{var t=Math.round(d.current_weather.temperature);wth.textContent=(t>0?"+"+t:t)+"°";localStorage.setItem("lw",wth.textContent)}).catch(()=>{var s=localStorage.getItem("lw");if(s)wth.textContent=s})}
 if(localStorage.getItem("lw"))wth.textContent=localStorage.getItem("lw");
-function sendN(sp){if(!notif||!("Notification"in window)||Notification.permission!=="granted")return;if(Date.now()-lastN<4000)return;lastN=Date.now();new Notification("Я.Карты GPS",{body:"Скорость: "+sp+" км/ч | Время: "+tmr.textContent+"\nКоорд: "+(pos?pos[0].toFixed(5)+", "+pos[1].toFixed(5):""),tag:"gps",silent:true})}
-if("geolocation"in navigator)navigator.geolocation.watchPosition(p=>{var la=p.coords.latitude,lo=p.coords.longitude,sp=p.coords.speed?(p.coords.speed*3.6).toFixed(1):"0.0";pos=[la,lo];dot.classList.add("on");st.textContent="±"+Math.round(p.coords.accuracy)+"м";crd.textContent=la.toFixed(4)+", "+lo.toFixed(4);spd.textContent=sp;mk.setLatLng(pos);if(fol)map.setView(pos,map.getZoom());loadW(la,lo);if(rec){sendN(sp);if(pts.length>0){var d=map.distance(pts[pts.length-1],pos)/1000;if(d>0.005){dist+=d;pts.push(pos);ln.setLatLngs(pts);dst.textContent=dist.toFixed(2)}}else{pts.push(pos);ln.setLatLngs(pts)}}},()=>{dot.classList.remove("on");st.textContent="Нет GPS"},{enableHighAccuracy:true,maximumAge:1000,timeout:10000});
+function sendN(sp){if(!notif||!("Notification"in window)||Notification.permission!=="granted")return;if(Date.now()-lastN<4000)return;lastN=Date.now();new Notification("Я.Карты GPS",{body:"Скорость: "+sp+" км/ч | Время: "+tmr.textContent+"\nКоорд: "+(pos?pos.at(0).toFixed(5)+", "+pos.at(1).toFixed(5):""),tag:"gps",silent:true})}
+if("geolocation"in navigator)navigator.geolocation.watchPosition(p=>{var la=p.coords.latitude,lo=p.coords.longitude,sp=p.coords.speed?(p.coords.speed*3.6).toFixed(1):"0.0";pos=[la,lo];dot.classList.add("on");st.textContent="±"+Math.round(p.coords.accuracy)+"м";crd.textContent=la.toFixed(4)+", "+lo.toFixed(4);spd.textContent=sp;mk.setLatLng(pos);if(fol)map.setView(pos,map.getZoom());loadW(la,lo);if(rec){sendN(sp);if(pts.length>0){var d=map.distance(pts.at(-1),pos)/1000;if(d>0.005){dist+=d;pts.push(pos);ln.setLatLngs(pts);dst.textContent=dist.toFixed(2)}}else{pts.push(pos);ln.setLatLngs(pts)}}},()=>{dot.classList.remove("on");st.textContent="Нет GPS"},{enableHighAccuracy:true,maximumAge:1000,timeout:10000});
 map.on("dragstart",()=>{fol=false});
 bZp.onclick=()=>map.zoomIn();bZm.onclick=()=>map.zoomOut();
 bLc.onclick=()=>{fol=true;if(pos)map.setView(pos,16)};
@@ -89,115 +89,42 @@ function toggleSheet(min){sh.classList.toggle("min",min);bRow.classList.toggle("
 bMin.onclick=()=>toggleSheet(!sh.classList.contains("min"));
 function fmtTime(km){var mn=rMode==="driving"?(km<=10?(km/60)*60:(7/60+(km-7)/90)*60):(km/(rMode==="bike"?16:5))*60;mn=Math.round(mn);return "~"+(mn>60?Math.floor(mn/60)+" ч "+(mn%60)+" мин":Math.max(1,mn)+" мин")}
 function getSavedRoutes(){try{return JSON.parse(localStorage.getItem("offRoutes"))||new Array()}catch(e){return new Array()}}
-function saveRouteCache(destPt,coords,distKm){
-    var arr=getSavedRoutes();
-    arr=arr.filter(r=>map.distance(r.dest,destPt)>200);
-    arr.unshift({dest:destPt,coords:coords,km:distKm});
-    if(arr.length>40)arr.pop();
-    localStorage.setItem("offRoutes",JSON.stringify(arr));
-}
-function findOfflineRoute(startPt,destPt){
-    var arr=getSavedRoutes(),best=null,bestScore=999999;
-    arr.forEach(r=>{
-        var dEnd=map.distance(r.dest,destPt);
-        if(dEnd<350){
-            var minIdx=0,minD=999999;
-            r.coords.forEach((pt,idx)=>{var d=map.distance(pt,startPt);if(d<minD){minD=d;minIdx=idx}});
-            if(minD+dEnd<bestScore){bestScore=minD+dEnd;best={coords:r.coords.slice(minIdx),lead:minD}}
-        }
-    });
-    return best;
-}
-
-function buildRoute(){
-    if(!dest)return;
-    toggleSheet(false);rPan.style.display="block";
-    if(dstMk)map.removeLayer(dstMk);dstMk=L.marker(dest).addTo(map);
-    var start=pos||[map.getCenter().lat,map.getCenter().lng];
-    rInfo.textContent="Строим маршрут...";
-    var osrm=p1+"router.project-osrm"+".org/route/v1/driving/"+start[1]+","+start[0]+";"+dest[1]+","+dest[0]+"?overview=full&geometries=geojson";
-    fetch(osrm).then(r=>r.json()).then(d=>{
-        if(d.routes&&d.routes[0]){
-            var rt=d.routes[0],c=rt.geometry.coordinates.map(x=>[x[1],x[0]]);
-            var km=rt.distance/1000;
-            saveRouteCache(dest,c,km);
-            rLn.setLatLngs(c);map.fitBounds(rLn.getBounds(),{padding:[45,45]});
-            rInfo.textContent=km.toFixed(1)+" км • "+fmtTime(km);
-        }else throw 1;
-    }).catch(()=>{
-        var cached=findOfflineRoute(start,dest);
-        if(cached&&cached.coords.length>1){
-            var full=cached.lead>30?[start].concat(cached.coords):cached.coords;
-            rLn.setLatLngs(full);map.fitBounds(rLn.getBounds(),{padding:[45,45]});
-            var km=0;for(var i=1;i<full.length;i++)km+=map.distance(full[i-1],full[i])/1000;
-            rInfo.textContent="⚡ По дороге: "+km.toFixed(1)+" км • "+fmtTime(km);
-        }else{
-            rLn.setLatLngs([start,dest]);var km=map.distance(start,dest)/1000;
-            rInfo.textContent="По прямой: "+km.toFixed(1)+" км • "+fmtTime(km);
-        }
-    });
-}
-
+function saveRouteCache(destPt,coords,distKm){var arr=getSavedRoutes();arr=arr.filter(r=>map.distance(r.dest,destPt)>200);arr.unshift({dest:destPt,coords:coords,km:distKm});if(arr.length>40)arr.pop();localStorage.setItem("offRoutes",JSON.stringify(arr))}
+function findOfflineRoute(startPt,destPt){var arr=getSavedRoutes(),best=null,bestScore=999999;arr.forEach(r=>{var dEnd=map.distance(r.dest,destPt);if(dEnd<350){var minIdx=0,minD=999999;r.coords.forEach((pt,idx)=>{var d=map.distance(pt,startPt);if(d<minD){minD=d;minIdx=idx}});if(minD+dEnd<bestScore){bestScore=minD+dEnd;best={coords:r.coords.slice(minIdx),lead:minD}}}});return best}
+function buildRoute(){if(!dest)return;toggleSheet(false);rPan.style.display="block";if(dstMk)map.removeLayer(dstMk);dstMk=L.marker(dest).addTo(map);var start=pos||[map.getCenter().lat,map.getCenter().lng];rInfo.textContent="Строим маршрут...";var osrm=p1+"router.project-osrm"+".org/route/v1/driving/"+start.at(1)+","+start.at(0)+";"+dest.at(1)+","+dest.at(0)+"?overview=full&geometries=geojson";fetch(osrm).then(r=>r.json()).then(d=>{if(d.routes&&d.routes.at(0)){var rt=d.routes.at(0),c=rt.geometry.coordinates.map(x=>[x.at(1),x.at(0)]);var km=rt.distance/1000;saveRouteCache(dest,c,km);rLn.setLatLngs(c);map.fitBounds(rLn.getBounds(),{padding:[45,45]});rInfo.textContent=km.toFixed(1)+" км • "+fmtTime(km)}else throw 1}).catch(()=>{var cached=findOfflineRoute(start,dest);if(cached&&cached.coords.length>1){var full=cached.lead>30?[start].concat(cached.coords):cached.coords;rLn.setLatLngs(full);map.fitBounds(rLn.getBounds(),{padding:[45,45]});var km=0;for(var i=1;i<full.length;i++)km+=map.distance(full.at(i-1),full.at(i))/1000;rInfo.textContent="⚡ По дороге: "+km.toFixed(1)+" км • "+fmtTime(km)}else{rLn.setLatLngs([start,dest]);var km=map.distance(start,dest)/1000;rInfo.textContent="По прямой: "+km.toFixed(1)+" км • "+fmtTime(km)}})}
 map.on("click",e=>{dest=[e.latlng.lat,e.latlng.lng];rTitle.textContent="Точка на карте";buildRoute()});
 document.querySelectorAll(".mbtn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mbtn").forEach(x=>x.classList.remove("act"));b.classList.add("act");rMode=b.dataset.m;buildRoute()});
 rClose.onclick=()=>{rPan.style.display="none";rLn.setLatLngs(new Array());if(dstMk)map.removeLayer(dstMk);dest=null};
 bRtBtn.onclick=()=>qIn.focus();
-bSrch.onclick=()=>{qIn.blur();var q=qIn.value.trim();if(!q)return;var m=q.match(/(-?\d+\.\d+)[,\s]+(-?\d+\.\d+)/);if(m){rBox.style.display="none";dest=[parseFloat(m[1]),parseFloat(m[2])];rTitle.textContent="Координаты: "+dest[0].toFixed(4)+", "+dest[1].toFixed(4);buildRoute();return}rBox.style.display="block";rBox.textContent="Поиск...";fetch(p1+"nominatim.openstreetmap"+".org/search?format=json&limit=5&q="+encodeURIComponent(q)).then(r=>r.json()).then(a=>{rBox.textContent="";if(!a.length){rBox.textContent="Ничего не найдено";return}a.forEach(it=>{var d=document.createElement("div");d.className="ritem";d.textContent=it.display_name.split(",").slice(0,3).join(",");d.onclick=()=>{qIn.blur();rBox.style.display="none";dest=[parseFloat(it.lat),parseFloat(it.lon)];rTitle.textContent=d.textContent;buildRoute()};rBox.appendChild(d)})}).catch(()=>{rBox.textContent="Нужен интернет (координаты работают офлайн)"})};
+bSrch.onclick=()=>{qIn.blur();var q=qIn.value.trim();if(!q)return;var m=q.match(/(-?\d+\.\d+)[,\s]+(-?\d+\.\d+)/);if(m){rBox.style.display="none";dest=[parseFloat(m.at(1)),parseFloat(m.at(2))];rTitle.textContent="Координаты: "+dest.at(0).toFixed(4)+", "+dest.at(1).toFixed(4);buildRoute();return}rBox.style.display="block";rBox.textContent="Поиск...";fetch(p1+"nominatim.openstreetmap"+".org/search?format=json&limit=5&q="+encodeURIComponent(q)).then(r=>r.json()).then(a=>{rBox.textContent="";if(!a.length){rBox.textContent="Ничего не найдено";return}a.forEach(it=>{var d=document.createElement("div");d.className="ritem";d.textContent=it.display_name.split(",").slice(0,3).join(",");d.onclick=()=>{qIn.blur();rBox.style.display="none";dest=[parseFloat(it.lat),parseFloat(it.lon)];rTitle.textContent=d.textContent;buildRoute()};rBox.appendChild(d)})}).catch(()=>{rBox.textContent="Нужен интернет (координаты работают офлайн)"})};
 qIn.onkeydown=e=>{if(e.key==="Enter")bSrch.onclick()};
 function getHomes(){try{return JSON.parse(localStorage.getItem("homes"))||new Array()}catch(e){return new Array()}}
 function updHomeLbl(){var a=getHomes();hmLbl.textContent=a.length?"Сохранено домов: "+a.length:"Не заданы"}
 updHomeLbl();
-bSetHome.onclick=()=>{if(!dest)return;var nm=prompt("Название дома:","Мой дом");if(!nm)return;var a=getHomes();a.unshift({name:nm,lat:dest[0],lng:dest[1]});localStorage.setItem("homes",JSON.stringify(a));updHomeLbl();alert("«"+nm+"» добавлен!")};
-bHmHere.onclick=()=>{if(!pos)return alert("Дождитесь GPS");var nm=prompt("Название этого дома:","Мой дом");if(!nm)return;var a=getHomes();a.unshift({name:nm,lat:pos[0],lng:pos[1]});localStorage.setItem("homes",JSON.stringify(a));updHomeLbl();alert("«"+nm+"» сохранён!")};
-bHome.onclick=()=>{var a=getHomes();if(!a.length)return alert("Нажмите на дом на карте и выберите «🏠 Дом».");if(a.length===1){dest=[a[0].lat,a[0].lng];rTitle.textContent="🏠 "+a[0].name;buildRoute();return}var ch=prompt("Выберите номер дома:\n"+a.map((h,i)=>(i+1)+". "+h.name).join("\n"),"1");var idx=parseInt(ch)-1;if(a[idx]){dest=[a[idx].lat,a[idx].lng];rTitle.textContent="🏠 "+a[idx].name;buildRoute()}};
+bSetHome.onclick=()=>{if(!dest)return;var nm=prompt("Название дома:","Мой дом");if(!nm)return;var a=getHomes();a.unshift({name:nm,lat:dest.at(0),lng:dest.at(1)});localStorage.setItem("homes",JSON.stringify(a));updHomeLbl();alert("«"+nm+"» добавлен!")};
+bHmHere.onclick=()=>{if(!pos)return alert("Дождитесь GPS");var nm=prompt("Название этого дома:","Мой дом");if(!nm)return;var a=getHomes();a.unshift({name:nm,lat:pos.at(0),lng:pos.at(1)});localStorage.setItem("homes",JSON.stringify(a));updHomeLbl();alert("«"+nm+"» сохранён!")};
+bHome.onclick=()=>{var a=getHomes();if(!a.length)return alert("Нажмите на дом на карте и выберите «🏠 Дом».");if(a.length===1){dest=[a.at(0).lat,a.at(0).lng];rTitle.textContent="🏠 "+a.at(0).name;buildRoute();return}var ch=prompt("Выберите номер дома:\n"+a.map((h,i)=>(i+1)+". "+h.name).join("\n"),"1");var idx=parseInt(ch)-1;if(a.at(idx)){dest=[a.at(idx).lat,a.at(idx).lng];rTitle.textContent="🏠 "+a.at(idx).name;buildRoute()}};
 function getPts(){try{return JSON.parse(localStorage.getItem("favPts"))||new Array()}catch(e){return new Array()}}
-bSavePt.onclick=()=>{if(!dest)return alert("Выберите точку!");var nm=prompt("Название точки:","Моя точка");if(!nm)return;var a=getPts();a.unshift({name:nm,lat:dest[0],lng:dest[1]});localStorage.setItem("favPts",JSON.stringify(a));alert("Точка сохранена!")};
+bSavePt.onclick=()=>{if(!dest)return alert("Выберите точку!");var nm=prompt("Название точки:","Моя точка");if(!nm)return;var a=getPts();a.unshift({name:nm,lat:dest.at(0),lng:dest.at(1)});localStorage.setItem("favPts",JSON.stringify(a));alert("Точка сохранена!")};
 function renderPts(){var a=getPts();pList.textContent="";if(!a.length){pList.textContent="Нет сохранённых точек";return}a.forEach((p,i)=>{var d=document.createElement("div");d.className="trk";var info=document.createElement("div");info.textContent="⭐ "+p.name+" ("+p.lat.toFixed(4)+", "+p.lng.toFixed(4)+")";var btns=document.createElement("div");var b1=document.createElement("button");b1.className="chip yel";b1.textContent="Маршрут";b1.style.display="inline-flex";b1.style.marginRight="6px";b1.style.padding="5px 9px";b1.onclick=()=>{dest=[p.lat,p.lng];rTitle.textContent="⭐ "+p.name;mod.classList.remove("open");buildRoute()};var b2=document.createElement("button");b2.className="chip";b2.textContent="🗑";b2.style.display="inline-flex";b2.style.padding="5px 9px";b2.onclick=()=>{var ar=getPts();ar.splice(i,1);localStorage.setItem("favPts",JSON.stringify(ar));renderPts()};btns.append(b1,b2);d.append(info,btns);pList.appendChild(d)})}
 function openMenu(){renderPts();renderTrk();mod.classList.add("open")}
 bSet.onclick=openMenu;bBmk.onclick=openMenu;bFav.onclick=openMenu;bCls.onclick=()=>mod.classList.remove("open");
 chkN.onchange=()=>{if(chkN.checked){if(!("Notification"in window)){alert("Не поддерживается");chkN.checked=false;return}Notification.requestPermission().then(r=>{if(r==="granted")notif=true;else{alert("Разрешите уведомления");chkN.checked=false}})}else notif=false};
-async function dlTiles(us,btn){
-    var ok=0;btn.disabled=true;
-    for(var i=0;i<us.length;i++){
-        try{
-            await fetch(us[i].u,{mode:"no-cors"});
-            ok++;
-        }catch(e){}
-        if(i%5===0)btn.textContent=(i+1)+"/"+us.length;
-    }
-    btn.textContent=ok>0?"✅ В кэше: "+ok:"❌ Нет сети";
-    btn.disabled=false;
-}
-
-bDl.onclick=()=>{
-    var b=map.getBounds(),zs=new Array(11,12,13,14,15),us=new Array();
-    zs.forEach(z=>{var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});
-    if(us.length>2000)return alert("Выбрано "+us.length+" квадратов (макс. 2000). Приблизьте карту сильнее.");
-    dlTiles(us,bDl);
-};
-bKar.onclick=()=>{
-    var us=new Array(),kB=L.latLngBounds([60.5,29.8],[66.5,37.0]);
-    new Array(6,7,8,9,10).forEach(z=>{var nw=map.project(kB.getNorthWest(),z).divideBy(256).floor(),se=map.project(kB.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});
-    var b=map.getBounds();
-    new Array(11,12,13,14).forEach(z=>{var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});
-    if(us.length>2200)return alert("Приблизь карту своего района чуть сильнее и нажми снова!");
-    dlTiles(us,bKar);
-};
-
-
-
+async function dlTiles(us,btn){var ok=0;btn.disabled=true;for(var i=0;i<us.length;i++){await new Promise(res=>{var im=new Image();im.onload=()=>{ok++;res()};im.onerror=()=>res();im.src=us.at(i).u});if(i%5===0)btn.textContent=(i+1)+"/"+us.length}btn.textContent="✅ Готово: "+ok;btn.disabled=false}
+bDl.onclick=()=>{var b=map.getBounds(),zs=new Array(11,12,13,14,15),us=new Array();zs.forEach(z=>{var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});if(us.length>2000)return alert("Выбрано "+us.length+" квадратов (макс. 2000). Приблизьте карту сильнее.");dlTiles(us,bDl)};
+bKar.onclick=()=>{var us=new Array(),kB=L.latLngBounds([60.5,29.8],[66.5,37.0]);new Array(6,7,8,9,10).forEach(z=>{var nw=map.project(kB.getNorthWest(),z).divideBy(256).floor(),se=map.project(kB.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});var b=map.getBounds();new Array(11,12,13,14).forEach(z=>{var nw=map.project(b.getNorthWest(),z).divideBy(256).floor(),se=map.project(b.getSouthEast(),z).divideBy(256).floor();for(var x=nw.x;x<=se.x;x++)for(var y=nw.y;y<=se.y;y++)us.push({k:"osm_"+z+"_"+x+"_"+y,u:dlSrv+z+"/"+x+"/"+y+".png"})});if(us.length>2200)return alert("Приблизь карту своего района чуть сильнее и нажми снова!");dlTiles(us,bKar)};
 bRc.onclick=()=>{if(!rec){rec=true;bRc.textContent="⏸ Пауза";bRc.classList.add("red");if(!t0)t0=Date.now();iv=setInterval(()=>{var d=Math.floor((Date.now()-t0)/1000);tmr.textContent=String(Math.floor(d/60)).padStart(2,"0")+":"+String(d%60).padStart(2,"0")},1000)}else{rec=false;bRc.textContent="▶ Далее";bRc.classList.remove("red");clearInterval(iv)}};
 function getTrks(){try{return JSON.parse(localStorage.getItem("trks"))||new Array()}catch(e){return new Array()}}
 bSv.onclick=()=>{if(pts.length<2)return alert("Запишите трек!");var a=getTrks();a.unshift({dt:new Date().toLocaleDateString()+" "+new Date().toLocaleTimeString().slice(0,5),km:dist.toFixed(2),tm:tmr.textContent,pts:pts});localStorage.setItem("trks",JSON.stringify(a));alert("Маршрут сохранён!")};
 function renderTrk(){var a=getTrks();tList.textContent="";if(!a.length){tList.textContent="Нет сохранённых маршрутов";return}a.forEach((t,i)=>{var d=document.createElement("div");d.className="trk";var info=document.createElement("div");info.textContent=t.dt+" • "+t.km+" км ("+t.tm+")";var btns=document.createElement("div");var b1=document.createElement("button");b1.className="chip yel";b1.textContent="Карта";b1.style.display="inline-flex";b1.style.marginRight="6px";b1.style.padding="5px 9px";b1.onclick=()=>{fol=false;ln.setLatLngs(t.pts);map.fitBounds(ln.getBounds());mod.classList.remove("open")};var b2=document.createElement("button");b2.className="chip";b2.textContent="🗑";b2.style.display="inline-flex";b2.style.padding="5px 9px";b2.onclick=()=>{var ar=getTrks();ar.splice(i,1);localStorage.setItem("trks",JSON.stringify(ar));renderTrk()};btns.append(b1,b2);d.append(info,btns);tList.appendChild(d)})}
 bCl.onclick=()=>{if(confirm("Сбросить трек?")){rec=false;clearInterval(iv);pts=new Array();dist=0;t0=null;ln.setLatLngs(new Array());bRc.textContent="▶ Запись трека";bRc.classList.remove("red");dst.textContent="0.00";tmr.textContent="00:00"}};
-function addSwipe(el,onDown,onUp){var sy=0;el.addEventListener("touchstart",e=>{sy=e.touches[0].clientY},{passive:true});el.addEventListener("touchend",e=>{var dy=e.changedTouches[0].clientY-sy;if(dy>45&&onDown)onDown();if(dy<-45&&onUp)onUp()},{passive:true})}
+function addSwipe(el,onDown,onUp){var sy=0;el.addEventListener("touchstart",e=>{sy=e.touches.item(0).clientY},{passive:true});el.addEventListener("touchend",e=>{var dy=e.changedTouches.item(0).clientY-sy;if(dy>45&&onDown)onDown();if(dy<-45&&onUp)onUp()},{passive:true})}
 addSwipe(sh,()=>toggleSheet(true),()=>toggleSheet(false));
 addSwipe(mod.querySelector(".mbox"),()=>{if(mod.querySelector(".mbox").scrollTop<=5)mod.classList.remove("open")},null);
 };
 document.head.appendChild(js);
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-  
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
+
